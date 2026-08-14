@@ -1,0 +1,179 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  @apply bg-slate-950 text-slate-100 antialiased;
+  font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  overflow-x: hidden;
+}
+
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button,
+a,
+input,
+select,
+textarea,
+label {
+  touch-action: manipulation;
+}
+
+/* Área segura para dispositivos con notch / barra de inicio (iOS, Android) */
+.pt-safe {
+  padding-top: env(safe-area-inset-top);
+}
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.px-safe {
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+.pb-safe-2 {
+  padding-bottom: calc(env(safe-area-inset-bottom) + 0.5rem);
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  @apply rounded-full bg-slate-800;
+}
+::-webkit-scrollbar-thumb:hover {
+  @apply bg-slate-700;
+}
+
+input[type='number']::-webkit-inner-spin-button,
+input[type='number']::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* ============ Animaciones de ejercicios (ExerciseAnimation) ============ */
+.fx-svg { display: block; overflow: visible; }
+
+@keyframes fx-squat {
+  0%, 100% { transform: translateY(0); }
+  45% { transform: translateY(15px); }
+}
+@keyframes fx-push {
+  0%, 100% { transform: translate(0, 0) rotate(0); }
+  45% { transform: translate(5px, 9px) rotate(-13deg); }
+}
+@keyframes fx-pull {
+  0%, 100% { transform: rotate(0); }
+  50% { transform: rotate(16deg); }
+}
+@keyframes fx-hinge {
+  0%, 100% { transform: rotate(0); }
+  50% { transform: rotate(62deg); }
+}
+@keyframes fx-lunge {
+  0%, 100% { transform: translateY(0) rotate(0); }
+  50% { transform: translateY(7px) rotate(-5deg); }
+}
+@keyframes fx-lunge-legL {
+  0%, 100% { transform: rotate(0); }
+  50% { transform: rotate(-30deg); }
+}
+@keyframes fx-lunge-legR {
+  0%, 100% { transform: rotate(0); }
+  50% { transform: rotate(24deg); }
+}
+@keyframes fx-core {
+  0%, 100% { transform: rotate(0); }
+  50% { transform: rotate(28deg); }
+}
+@keyframes fx-mobility-armL {
+  0%, 100% { transform: rotate(0); }
+  50% { transform: rotate(120deg); }
+}
+@keyframes fx-mobility-armR {
+  0%, 100% { transform: rotate(0); }
+  50% { transform: rotate(-120deg); }
+}
+@keyframes fx-balance {
+  0%, 100% { transform: rotate(0); }
+  30% { transform: rotate(-10deg); }
+  70% { transform: rotate(10deg); }
+}
+@keyframes fx-cardio {
+  0%, 100% { transform: translateY(0); }
+  25% { transform: translateY(-9px); }
+  50% { transform: translateY(0); }
+  75% { transform: translateY(-9px); }
+}
+@keyframes fx-cardio-armL {
+  0%, 100% { transform: rotate(0); }
+  25% { transform: rotate(-45deg); }
+  50% { transform: rotate(0); }
+  75% { transform: rotate(-45deg); }
+}
+@keyframes fx-cardio-armR {
+  0%, 100% { transform: rotate(0); }
+  25% { transform: rotate(45deg); }
+  50% { transform: rotate(0); }
+  75% { transform: rotate(45deg); }
+}
+@keyframes fx-stretch {
+  0%, 100% { transform: rotate(0); }
+  50% { transform: rotate(30deg); }
+}
+@keyframes fx-strength-armL {
+  0%, 100% { transform: rotate(0); }
+  50% { transform: rotate(-52deg); }
+}
+@keyframes fx-strength-armR {
+  0%, 100% { transform: rotate(0); }
+  50% { transform: rotate(52deg); }
+}
+
+.fx-svg[data-variant='squat'] .fx-fig { animation: fx-squat 1.6s ease-in-out infinite; }
+.fx-svg[data-variant='push'] .fx-fig { animation: fx-push 1.4s ease-in-out infinite; }
+.fx-svg[data-variant='pull'] .fx-body { animation: fx-pull 1.8s ease-in-out infinite; }
+.fx-svg[data-variant='hinge'] .fx-body { animation: fx-hinge 2.4s ease-in-out infinite; }
+.fx-svg[data-variant='lunge'] .fx-fig { animation: fx-lunge 2s ease-in-out infinite; }
+.fx-svg[data-variant='lunge'] .fx-leg-l { animation: fx-lunge-legL 2s ease-in-out infinite; }
+.fx-svg[data-variant='lunge'] .fx-leg-r { animation: fx-lunge-legR 2s ease-in-out infinite; }
+.fx-svg[data-variant='core'] .fx-body { animation: fx-core 1.6s ease-in-out infinite; }
+.fx-svg[data-variant='mobility'] .fx-arm-l { animation: fx-mobility-armL 2.4s ease-in-out infinite; }
+.fx-svg[data-variant='mobility'] .fx-arm-r { animation: fx-mobility-armR 2.4s ease-in-out infinite; }
+.fx-svg[data-variant='balance'] .fx-fig { animation: fx-balance 2.2s ease-in-out infinite; }
+.fx-svg[data-variant='cardio'] .fx-fig { animation: fx-cardio 0.9s ease-in-out infinite; }
+.fx-svg[data-variant='cardio'] .fx-arm-l { animation: fx-cardio-armL 0.9s ease-in-out infinite; }
+.fx-svg[data-variant='cardio'] .fx-arm-r { animation: fx-cardio-armR 0.9s ease-in-out infinite; }
+.fx-svg[data-variant='stretch'] .fx-body { animation: fx-stretch 3s ease-in-out infinite; }
+.fx-svg[data-variant='strength'] .fx-arm-l { animation: fx-strength-armL 1.4s ease-in-out infinite; }
+.fx-svg[data-variant='strength'] .fx-arm-r { animation: fx-strength-armR 1.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .fx-svg * { animation: none !important; }
+}

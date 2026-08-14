@@ -1,0 +1,24 @@
+{
+  "name": "fitbody-ai",
+  "version": "1.0.0",
+  "private": true,
+  "description": "FITBODY AI - Plataforma de entrenamiento físico personalizado, seguimiento corporal y generación automática de rutinas",
+  "workspaces": [
+    "backend",
+    "frontend"
+  ],
+  "scripts": {
+    "dev:backend": "npm run dev -w backend",
+    "dev:frontend": "npm run dev -w frontend",
+    "dev": "concurrently -n backend,frontend -c blue,green \"npm run dev:backend\" \"npm run dev:frontend\"",
+    "build": "npm run build -w backend && npm run build -w frontend",
+    "test": "npm run test -w backend",
+    "db:setup": "npm run db:setup -w backend"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

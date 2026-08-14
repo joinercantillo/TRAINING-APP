@@ -1,0 +1,368 @@
+// FITBODY AI - Esquema de base de datos normalizado
+// Desarrollo: SQLite. Producción: PostgreSQL (cambiar "provider" y DATABASE_URL).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ===================== AUTH =====================
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  passwordHash  String
+  name          String
+  role          String    @default("user") // user | admin
+  isActive      Boolean   @default(true)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  profile            Profile?
+  measurements       BodyMeasurement[]
+  weightRecords      WeightRecord[]
+  healthConditions   HealthCondition[]
+  goals              Goal[]
+  equipment          UserEquipment[]
+  workoutPlans       WorkoutPlan[]
+  workoutSessions    WorkoutSession[]
+  progressRecords    ProgressRecord[]
+  bodyPhotos         BodyPhoto[]
+  calendarEvents     CalendarEvent[]
+  preferences        UserPreference[]
+  refreshTokens      RefreshToken[]
+  alerts             Alert[]
+  dailyStates        DailyState[]
+  feedbacks          WorkoutFeedback[]
+  completedExercises WorkoutSet[]
+
+  @@index([email])
+}
+
+model RefreshToken {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  createdAt DateTime  @default(now())
+  revokedAt DateTime?
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+// ===================== PERFIL =====================
+
+model Profile {
+  id                  String   @id @default(cuid())
+  userId              String   @unique
+  birthDate           DateTime?
+  age                 Int?
+  sex                 String? // male | female | other
+  heightCm            Float?
+  weightKg            Float?
+  experienceLevel     String   @default("beginner") // beginner | intermediate | advanced
+  goal                String? // ver goals list
+  place               String   @default("home") // home | gym
+  daysPerWeek         Int?     @default(3)
+  minutesPerSession   Int?     @default(45)
+  lowImpact           Boolean  @default(false)
+  units               String   @default("metric") // metric | imperial
+  notes               String?
+  isOnboarded        Boolean  @default(false)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+  user                User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// ===================== MEDIDAS CORPORALES =====================
+
+model BodyMeasurement {
+  id         String   @id @default(cuid())
+  userId     String
+  measureKey String // neck, shoulders, chest, underbust, waist, abdomen, hips, armRight, ...
+  value      Float
+  unit       String   @default("cm")
+  notes      String?
+  recordedAt DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, measureKey, recordedAt])
+}
+
+model WeightRecord {
+  id         String   @id @default(cuid())
+  userId     String
+  weightKg   Float
+  notes      String?
+  recordedAt DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, recordedAt])
+}
+
+model DailyState {
+  id        String   @id @default(cuid())
+  userId    String
+  energy    Int?     // 1-10
+  sleep     Int?     // 1-10
+  fatigue   Int?     // 1-10
+  stress    Int?     // 1-10
+  pain      Int?     // 1-10
+  mood      Int?     // 1-10
+  overall   Int?     // 1-10
+  notes     String?
+  date      DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, date])
+}
+
+// ===================== SALUD / CONDICIONES =====================
+
+model HealthCondition {
+  id          String   @id @default(cuid())
+  userId      String
+  conditionKey String // lesion, pain_current, joint_issues, back_issues, knee_issues, ...
+  details     String?
+  createdAt   DateTime @default(now())
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+// ===================== OBJETIVOS =====================
+
+model Goal {
+  id          String    @id @default(cuid())
+  userId      String
+  type        String // lose_fat | gain_muscle | gain_strength | endurance | mobility | condition | maintain | recomp | posture | general
+  metricKey   String? // weight | waist | chest | ...
+  startValue  Float?
+  targetValue Float?
+  startDate   DateTime @default(now())
+  targetDate  DateTime?
+  status      String   @default("active") // active | achieved | abandoned
+  createdAt   DateTime @default(now())
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+// ===================== EJERCICIOS Y EQUIPAMIENTO =====================
+
+model Exercise {
+  id               String   @id @default(cuid())
+  slug             String   @unique
+  name             String
+  altName          String?
+  description      String
+  primaryMuscles   String   // csv: quads,glutes
+  secondaryMuscles String?  // csv
+  level            String   @default("beginner") // beginner | intermediate | advanced
+  equipment        String   @default("none") // none | dumbbell | barbell | band | machine | cable | bench | rack | bodyweight...
+  place            String   @default("any") // home | gym | any
+  type             String   @default("strength") // strength | cardio | mobility | stretch | core | balance
+  pattern          String?  // push | pull | squat | hinge | lunge | carry | core | shoulder | mobility | cardio | balance
+  difficulty       Int      @default(2) // 1-5
+  contraindications String? // csv de conditionKey
+  instructions     String   // JSON string o texto con pasos
+  commonErrors     String?
+  defaultSets      Int?
+  defaultReps      Int?
+  defaultDurationSec Int?
+  defaultRestSec   Int?
+  media            String?  // JSON: { gif, video, image }
+  variations       String?
+  alternative      String?
+  isActive         Boolean  @default(true)
+  createdAt        DateTime @default(now())
+
+  workoutPlanExercises WorkoutPlanExercise[]
+  workoutSets          WorkoutSet[]
+
+  @@index([level])
+  @@index([equipment])
+}
+
+model Equipment {
+  id       String   @id @default(cuid())
+  code     String   @unique
+  name     String
+  category String   @default("home") // home | gym | accessory
+
+  userEquipment UserEquipment[]
+}
+
+model UserEquipment {
+  id          String @id @default(cuid())
+  userId      String
+  equipmentId String
+  user        User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  equipment   Equipment @relation(fields: [equipmentId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, equipmentId])
+  @@index([userId])
+}
+
+// ===================== RUTINAS (PLANES) =====================
+
+model WorkoutPlan {
+  id            String   @id @default(cuid())
+  userId        String
+  name          String
+  objective     String
+  level         String
+  durationMinutes Int
+  mode          String   @default("full") // full | quick | no-idea
+  confidence    Float    @default(1) // 0-1 indicador de personalización
+  createdAt     DateTime @default(now())
+  isCurrent     Boolean  @default(false)
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  exercises WorkoutPlanExercise[]
+  sessions  WorkoutSession[]
+
+  @@index([userId, createdAt])
+}
+
+model WorkoutPlanExercise {
+  id            String     @id @default(cuid())
+  workoutPlanId String
+  exerciseId    String
+  order         Int
+  phase         String     @default("main") // warmup | main | accessory | core | cooldown
+  sets          Int?
+  reps          String?    // "12" | "10-12" | "30s"
+  weightKg      Float?
+  restSeconds   Int?
+  notes         String?
+  workoutPlan   WorkoutPlan @relation(fields: [workoutPlanId], references: [id], onDelete: Cascade)
+  exercise      Exercise    @relation(fields: [exerciseId], references: [id])
+
+  setsDone WorkoutSet[]
+
+  @@index([workoutPlanId])
+}
+
+// ===================== HISTORIAL DE ENTRENAMIENTO =====================
+
+model WorkoutSession {
+  id               String    @id @default(cuid())
+  userId           String
+  workoutPlanId    String?
+  startedAt        DateTime  @default(now())
+  completedAt      DateTime?
+  durationSeconds  Int?
+  caloriesEstimated Float?
+  difficultyRating Int?      // 1-5 (muy fácil -> muy difícil)
+  painReported     Boolean?
+  comments         String?
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workoutPlan      WorkoutPlan? @relation(fields: [workoutPlanId], references: [id])
+
+  sets     WorkoutSet[]
+  feedback WorkoutFeedback?
+
+  @@index([userId, startedAt])
+}
+
+model WorkoutSet {
+  id                  String   @id @default(cuid())
+  userId              String
+  workoutSessionId    String
+  workoutPlanExerciseId String?
+  exerciseId          String
+  setNumber           Int
+  repsDone            Int?
+  weightKg            Float?
+  durationSeconds     Int?
+  rpe                 Int?     // 1-10 percepción de esfuerzo
+  user                User     @relation(fields: [userId], references: [id])
+  workoutSession      WorkoutSession @relation(fields: [workoutSessionId], references: [id], onDelete: Cascade)
+  workoutPlanExercise WorkoutPlanExercise? @relation(fields: [workoutPlanExerciseId], references: [id])
+  exercise            Exercise @relation(fields: [exerciseId], references: [id])
+
+  @@index([userId])
+  @@index([workoutSessionId])
+}
+
+model WorkoutFeedback {
+  id          String   @id @default(cuid())
+  userId      String
+  workoutSessionId String @unique
+  rating      String // too_easy | easy | adequate | hard | too_hard
+  hadPain     Boolean  @default(false)
+  painNotes   String?
+  comments    String?
+  createdAt   DateTime @default(now())
+  user        User     @relation(fields: [userId], references: [id])
+  session     WorkoutSession @relation(fields: [workoutSessionId], references: [id], onDelete: Cascade)
+}
+
+// ===================== PROGRESO / MEDIOS =====================
+
+model ProgressRecord {
+  id         String   @id @default(cuid())
+  userId     String
+  metricKey  String // weight | waist | chest | hips | ...
+  value      Float
+  unit       String   @default("kg")
+  recordedAt DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, metricKey, recordedAt])
+}
+
+model BodyPhoto {
+  id         String   @id @default(cuid())
+  userId     String
+  view       String   // front | side | back
+  filePath   String
+  takenAt    DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, takenAt])
+}
+
+// ===================== CALENDARIO =====================
+
+model CalendarEvent {
+  id      String   @id @default(cuid())
+  userId  String
+  date    DateTime
+  type    String   // workout | rest | weight | measurements | goal
+  title   String
+  details String?
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, date])
+}
+
+// ===================== PREFERENCIAS / ALERTAS =====================
+
+model UserPreference {
+  id     String @id @default(cuid())
+  userId String
+  key    String
+  value  String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, key])
+}
+
+model Alert {
+  id        String   @id @default(cuid())
+  userId    String
+  type      String // weight-variation | workouts-week | measurements-reminder | workout-ready | info
+  message   String
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, read])
+}
