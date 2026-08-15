@@ -92,6 +92,52 @@ RATE_LIMIT_MAX=120
 
 El esquema canónico está en `backend/prisma/schema.prisma`. Las rutas y el modelo de datos se alinean con él; no uses campos que no existan en el schema.
 
+### CORS
+
+El backend acepta orígenes separados por comas en `CORS_ORIGIN`. Para aceptar cualquier origen (necesario para la APK y cualquier PC), usa `*`.
+
+## Desplegar en la nube (Render)
+
+Así la app funciona desde cualquier PC o teléfono sin depender de este equipo:
+
+1. Sube el repositorio a GitHub (o haz push de los cambios).
+2. En [render.com](https://render.com) crea un **Blueprint** seleccionando el repo (usa `render.yaml`). O crea un **Web Service** manual:
+   - **Build Command**: `npm ci --include=dev && node backend/scripts/deploy-schema.mjs && npm run build -w backend && npm run seed -w backend`
+   - **Start Command**: `NODE_ENV=production npm start -w backend`
+3. Crea una **base de datos PostgreSQL** en Render y copia su `Internal Database URL` como `DATABASE_URL` del servicio.
+4. Define las variables de entorno:
+   - `DATABASE_URL` (Postgres de Render)
+   - `JWT_ACCESS_SECRET` y `JWT_REFRESH_SECRET` (valores largos y únicos)
+   - `CORS_ORIGIN=*`
+   - `UPLOADS_DIR=/tmp/uploads`
+5. Render te dará una URL parecida a `https://fitbody-api.onrender.com`. Pruébala en `https://<url>/api/health`.
+
+> Nota: en el plan gratuito los datos se guardan en la base de datos PostgreSQL; los archivos subidos son efímeros.
+
+## Generar la APK de Android
+
+Requiere [Android Studio](https://developer.android.com/studio) (o el SDK de Android) y Node 20+.
+
+1. Crea el frontend apuntando al backend desplegado:
+   ```bash
+   npm run build -w frontend
+   ```
+2. Sincroniza y abre Android Studio:
+   ```bash
+   npm run apk:open -w frontend
+   ```
+3. En Android Studio: **Build → Build Bundle(s)/APK(s) → Build APK(s)**. La APK queda en `frontend/android/app/build/outputs/apk/debug/`.
+
+Instala la APK en el teléfono. Al abrirla por primera vez, en la pantalla de inicio de sesión toca **"Configurar servidor"** y escribe la URL del backend desplegado (p. ej. `https://fitbody-api.onrender.com`). La app recuerda esa dirección.
+
+También puedes fijar la URL en tiempo de compilación para que no haya que configurarla a mano:
+```bash
+VITE_API_URL=https://fitbody-api.onrender.com npm run apk:build -w frontend
+```
+Y en `frontend/android/app/build/outputs/apk/debug/` aparecerá `app-debug.apk`.
+
+> Si solo quieres probar dentro de tu red local (mismo WiFi): deja el backend corriendo en este PC (`npm run dev:backend`), pon `CORS_ORIGIN=*` en `backend/.env`, y configura la app con `http://<IP-de-este-PC>:4000` (ej: `http://192.168.1.20:4000`).
+
 ## Autenticación
 
 - JWT de acceso (15 min) + refresh token rotativo (30 días, almacenado con hash en BD, con `jti` aleatorio).

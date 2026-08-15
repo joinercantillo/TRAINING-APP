@@ -25,11 +25,13 @@ export function createApp() {
   const app = express();
 
   app.disable('x-powered-by');
+  const corsOrigins = env.corsOrigin.split(',').map((s) => s.trim()).filter(Boolean);
   app.use(
-    cors({
-      origin: env.corsOrigin.split(','),
-      credentials: true,
-    }),
+    cors(
+      corsOrigins.includes('*')
+        ? { origin: true, credentials: true }
+        : { origin: corsOrigins, credentials: true },
+    ),
   );
   app.use(express.json({ limit: '1mb' }));
   if (env.nodeEnv !== 'test') app.use(morgan('dev'));

@@ -11,6 +11,9 @@ coverage/
 .tmp/
 uploads/photos/
 
+# IDEs
+.idea/
+
 android/.gradle/
 android/local.properties
 android/app/build/

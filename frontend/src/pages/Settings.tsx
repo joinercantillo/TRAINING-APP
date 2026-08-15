@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Download, HeartPulse, Dumbbell, LogOut, Moon, Battery, Activity } from 'lucide-react';
+import { Download, HeartPulse, Dumbbell, LogOut, Moon, Battery, Activity, Server } from 'lucide-react';
 import { api } from '../lib/api';
-import { getTokens, getApiBase } from '../lib/api';
+import { getTokens, getApiBase, setApiBase } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { useFullProfile } from '../lib/hooks';
-import { Badge, Button, Card, CardHeader, PageTitle, Select, Spinner, clsx } from '../components/ui';
+import { Badge, Button, Card, CardHeader, Input, PageTitle, Select, Spinner, clsx } from '../components/ui';
 import { EQUIPMENT_LABELS, HEALTH_CONDITIONS, HEALTH_CONDITION_LABELS, HOME_EQUIPMENT, GYM_EQUIPMENT } from '../lib/format';
 
 const EXPORTS = [
@@ -24,6 +24,13 @@ export default function Settings() {
   const [daily, setDaily] = useState<Record<string, number | null>>({ energy: null, sleep: null, fatigue: null, pain: null, stress: null });
   const [savingDaily, setSavingDaily] = useState(false);
   const [savedMsg, setSavedMsg] = useState<string | null>(null);
+  const [serverUrl, setServerUrl] = useState(getApiBase());
+  const [serverMsg, setServerMsg] = useState<string | null>(null);
+
+  const saveServer = () => {
+    setApiBase(serverUrl.trim());
+    setServerMsg(serverUrl.trim() ? `Servidor guardado: ${serverUrl.trim()}` : 'Usando el mismo dominio de la app');
+  };
 
   useEffect(() => {
     if (equipment) setMyEquip(equipment);
@@ -143,6 +150,28 @@ export default function Settings() {
             <p className="text-sm text-slate-500">Sin condiciones declaradas.</p>
           )}
           <p className="mt-3 text-xs text-slate-600">Las condiciones se declararon durante el onboarding. Para modificarlas, quítalas aquí o actualiza tu perfil.</p>
+        </div>
+      </Card>
+
+      {/* Server */}
+      <Card>
+        <CardHeader title="Servidor" subtitle="Dónde se conecta la app. Útil en la APK o si cambias de servidor." />
+        <div className="p-5 pt-4">
+          <Input
+            label="URL del servidor"
+            type="url"
+            placeholder="https://fitbody-api.onrender.com"
+            value={serverUrl}
+            onChange={(e) => { setServerUrl(e.target.value); setServerMsg(null); }}
+            hint="Déjalo vacío para usar el mismo dominio de la app."
+          />
+          <div className="mt-3 flex items-center gap-3">
+            <Button onClick={saveServer}>Guardar servidor</Button>
+            <Button variant="ghost" onClick={() => { setServerUrl(''); setApiBase(''); setServerMsg('Usando el mismo dominio de la app'); }}>
+              Restablecer
+            </Button>
+          </div>
+          {serverMsg && <p className="mt-2 flex items-center gap-1.5 text-xs text-brand-300"><Server className="h-3.5 w-3.5" />{serverMsg}</p>}
         </div>
       </Card>
 

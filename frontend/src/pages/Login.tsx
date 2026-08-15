@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Dumbbell, LogIn, Sparkles } from 'lucide-react';
+import { Dumbbell, LogIn, Server, Sparkles } from 'lucide-react';
 import { useAuth } from '../lib/auth';
-import { ApiError } from '../lib/api';
+import { ApiError, getApiBase, setApiBase } from '../lib/api';
 import { Button, Input, Spinner } from '../components/ui';
 
 const DEMOS = [
@@ -20,6 +20,14 @@ export default function Login() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [showServer, setShowServer] = useState(false);
+  const [serverUrl, setServerUrl] = useState(getApiBase());
+  const [serverMsg, setServerMsg] = useState<string | null>(null);
+
+  const saveServer = () => {
+    setApiBase(serverUrl.trim());
+    setServerMsg(serverUrl.trim() ? `Servidor guardado: ${serverUrl.trim()}` : 'Usando el mismo dominio de la app');
+  };
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -114,6 +122,37 @@ export default function Login() {
               Regístrate
             </Link>
           </p>
+
+          <div className="mt-4 border-t border-slate-800 pt-4">
+            <button
+              type="button"
+              onClick={() => setShowServer((s) => !s)}
+              className="flex w-full items-center justify-center gap-1.5 text-xs font-medium text-slate-500 transition-colors hover:text-brand-400"
+            >
+              <Server className="h-3.5 w-3.5" />
+              {showServer ? 'Ocultar' : 'Configurar servidor'}
+              {getApiBase() && <span className="ml-1 truncate text-slate-600">({getApiBase()})</span>}
+            </button>
+            {showServer && (
+              <div className="mt-3 space-y-2">
+                <Input
+                  label="URL del servidor"
+                  type="url"
+                  placeholder="https://fitbody-api.onrender.com"
+                  value={serverUrl}
+                  onChange={(e) => { setServerUrl(e.target.value); setServerMsg(null); }}
+                />
+                <Button type="button" variant="outline" size="sm" className="w-full" onClick={saveServer}>
+                  Guardar servidor
+                </Button>
+                {serverMsg && <p className="text-xs text-brand-300">{serverMsg}</p>}
+                <p className="text-[11px] leading-relaxed text-slate-600">
+                  Úsalo si la app no encuentra el servidor (por ejemplo en la APK). Déjalo vacío para usar el mismo
+                  dominio de la app.
+                </p>
+              </div>
+            )}
+          </div>
         </div>
 
         <p className="mt-6 text-center text-xs text-slate-600">
