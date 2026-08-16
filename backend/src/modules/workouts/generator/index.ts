@@ -1,7 +1,7 @@
 import type { Exercise, HealthCondition } from '@prisma/client';
 import { GOAL_LABELS, EXPERIENCE_LABELS } from '../../../lib/constants';
 import { prisma } from '../../../lib/prisma';
-import { buildSafetyRules } from './safety';
+import { buildSafetyRules, exerciseTouchesZone } from './safety';
 import { exerciseScore } from './scoring';
 import {
   GOAL_PROFILES,
@@ -35,6 +35,8 @@ function isCandidateAllowed(ex: Exercise, ctx: GenerationContext, rules: ReturnT
     const contra = ex.contraindications.split(',').map((c) => c.trim()).filter(Boolean);
     for (const c of contra) if (ctx.conditions?.includes(c)) return false;
   }
+  // Zonas corporales con dolor/lesión: excluir ejercicios que las estresan
+  if (exerciseTouchesZone(ex, rules.excludedZones)) return false;
 
   // Nivel de experiencia: no recomendar muy por encima del usuario
   if (ctx.level === 'beginner' && LEVEL_WEIGHT[ex.level as keyof typeof LEVEL_WEIGHT] > 2) return false;
@@ -75,16 +77,16 @@ function pickBest(opts: PickOpts): Exercise | null {
   });
   if (candidates.length === 0) return null;
 
-  let best: Exercise | null = null;
-  let bestScore = -Infinity;
-  for (const ex of candidates) {
-    const s = exerciseScore({ exercise: ex, ctx, chosenMuscles });
-    if (s > bestScore) {
-      bestScore = s;
-      best = ex;
-    }
-  }
-  return best;
+  // Variedad: evaluar candidatos y elegir con un pequeño componente aleatorio
+  // para evitar que las rutinas salgan siempre con los mismos ejercicios.
+  const scored = candidates
+    .map((ex) => ({ ex, s: exerciseScore({ exercise: ex, ctx, chosenMuscles }) }))
+    .sort((a, b) => b.s - a.s);
+
+  const top = scored[0].s;
+  const nearTop = scored.filter((x) => x.s >= top - 0.05);
+  const pick = nearTop[Math.floor(Math.random() * nearTop.length)];
+  return pick?.ex ?? scored[0].ex;
 }
 
 function registerMuscles(ex: Exercise, chosenMuscles: Map<string, number>) {
@@ -153,6 +155,15 @@ function buildConfidence(ctx: GenerationContext, hasMeasurements: boolean, hasWe
   } else {
     reasons.push('Sin medidas corporales registradas.');
   }
+  if (ctx.measurements && Object.keys(ctx.measurements).length > 0) {
+    score += 0.05;
+    reasons.push('Se ajusta la intensidad con tus medidas corporales.');
+  }
+  if (ctx.bmi != null) {
+    score += 0.05;
+    const bmiLabel = ctx.bmi >= 30 ? 'sobrepeso alto' : ctx.bmi >= 27 ? 'sobrepeso' : ctx.bmi < 18.5 ? 'peso bajo' : 'peso saludable';
+    reasons.push(`IMC ${ctx.bmi.toFixed(1)} (${bmiLabel}): intensidad y ejercicios ajustados.`);
+  }
   if (hasWeightData) {
     score += 0.15;
     reasons.push('Con historial de peso.');
@@ -203,9 +214,10 @@ export async function generateWorkout(rawCtx: Omit<GenerationContext, 'mode'> & 
 
   const levelSets = Math.max(profile.sets - (ctx.level === 'beginner' ? 1 : 0), 2);
   const isStrengthHeavy = ['gain_strength', 'gain_muscle', 'recomp'].includes(goal);
+  const isQuick = ctx.mode === 'quick';
 
   // ---------- FASE: CALENTAMIENTO ----------
-  const warmupCount = ctx.timeMinutes <= 20 ? 2 : 3;
+  const warmupCount = isQuick ? 2 : ctx.timeMinutes <= 20 ? 2 : 3;
   for (let i = 0; i < warmupCount; i++) {
     const ex = doPick({ types: ['mobility', 'stretch', 'balance'], maxDifficulty: 2 });
     if (ex) {
@@ -223,10 +235,19 @@ export async function generateWorkout(rawCtx: Omit<GenerationContext, 'mode'> & 
 
   // ---------- FASE: PRINCIPAL ----------
   const mainBudgetSeconds = ctx.timeMinutes * 60 * 0.5;
-  const mainPatterns = Object.entries(profile.patterns)
+  let mainPatterns = Object.entries(profile.patterns)
     .filter(([, w]) => w >= (isStrengthHeavy ? 0.6 : 0.5))
     .sort((a, b) => b[1] - a[1])
     .map(([p]) => p);
+
+  // Modo "no sé qué hacer": empezar por los patrones menos entrenados recientemente
+  if (ctx.mode === 'no-idea') {
+    mainPatterns = [...mainPatterns].sort((a, b) => {
+      const ca = ctx.recentPatternCounts?.get(a) ?? 0;
+      const cb = ctx.recentPatternCounts?.get(b) ?? 0;
+      return ca - cb;
+    });
+  }
 
   const mainExercises: SelectedExercise[] = [];
   let usedSeconds = 0;
@@ -251,11 +272,12 @@ export async function generateWorkout(rawCtx: Omit<GenerationContext, 'mode'> & 
     }
   } else {
     // Quema grasa / resistencia / condición: circuito full body + cardio
-    const countTarget = ctx.timeMinutes <= 20 ? 3 : ctx.timeMinutes <= 30 ? 4 : 5;
+    let countTarget = ctx.timeMinutes <= 20 ? 3 : ctx.timeMinutes <= 30 ? 4 : 5;
+    if (isQuick) countTarget = Math.min(countTarget, 3);
     let attempts = 0;
     while (mainExercises.length < countTarget && attempts < 8) {
       attempts++;
-      const pattern = mainPatterns[mainExercises.length % mainPatterns.length] ?? mainPatterns[0];
+      const pattern = mainPatterns[attempts % mainPatterns.length] ?? mainPatterns[0];
       const ex = doPick({ pattern, maxDifficulty: ctx.level === 'beginner' ? 3 : undefined });
       if (ex) {
         const se: SelectedExercise = {
@@ -271,7 +293,7 @@ export async function generateWorkout(rawCtx: Omit<GenerationContext, 'mode'> & 
       }
       if (usedSeconds >= mainBudgetSeconds) break;
     }
-    if (profile.includeCardio && ctx.timeMinutes >= 20) {
+    if (profile.includeCardio && ctx.timeMinutes >= 20 && !isQuick) {
       const ex = doPick({ types: ['cardio'], maxDifficulty: ctx.level === 'beginner' ? 3 : undefined });
       if (ex) {
         const se: SelectedExercise = {
@@ -289,7 +311,7 @@ export async function generateWorkout(rawCtx: Omit<GenerationContext, 'mode'> & 
   result.push(...mainExercises);
 
   // ---------- FASE: ACCESORIOS ----------
-  if (isStrengthHeavy && ctx.timeMinutes >= 30) {
+  if (isStrengthHeavy && ctx.timeMinutes >= 30 && !isQuick) {
     for (const muscle of profile.accessoryFocus) {
       const ex = doPick({ types: ['strength'], maxDifficulty: 3 });
       if (ex && ex.primaryMuscles.split(',').includes(muscle)) {
@@ -346,7 +368,7 @@ export async function generateWorkout(rawCtx: Omit<GenerationContext, 'mode'> & 
   }
 
   // ---------- FASE: ENFRIAMIENTO ----------
-  const coolCount = ctx.timeMinutes <= 20 ? 1 : 2;
+  const coolCount = isQuick ? 1 : ctx.timeMinutes <= 20 ? 1 : 2;
   for (let i = 0; i < coolCount; i++) {
     const ex = doPick({ types: ['stretch', 'mobility'], maxDifficulty: 2 });
     if (ex) {

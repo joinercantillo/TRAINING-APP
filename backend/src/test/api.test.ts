@@ -173,6 +173,37 @@ describe('API - Generación de rutinas', () => {
     expect(res.status).toBe(201);
   });
 
+  it('permite quitar y añadir ejercicios de una rutina', async () => {
+    const gen = await request(app)
+      .post('/api/workouts/generate')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ timeMinutes: 30, mode: 'full' });
+    expect(gen.status).toBe(201);
+    const plan = gen.body.data.plan;
+    const first = plan.exercises[0];
+
+    const catalog = await request(app).get('/api/exercises').set('Authorization', `Bearer ${token}`);
+    const other = catalog.body.data.find((ex: { id: string }) => ex.id !== first.exerciseId && ex.pattern === 'core');
+    expect(other).toBeDefined();
+
+    const res = await request(app)
+      .patch(`/api/workouts/${plan.id}`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({
+        removedExerciseIds: [first.id],
+        addedExercises: [{ exerciseId: other.id, phase: 'main', sets: 3, reps: '10' }],
+      });
+    expect(res.status).toBe(200);
+    const updated = res.body.data;
+    expect(updated.exercises.length).toBe(plan.exercises.length);
+    expect(updated.exercises.some((e: { exercise: { id: string } }) => e.exercise.id === other.id)).toBe(true);
+    expect(updated.exercises.some((e: { id: string }) => e.id === first.id)).toBe(false);
+    // El orden debe ser contiguo
+    const orders = updated.exercises.map((e: { order: number }) => e.order);
+    expect(orders).toEqual([...orders].sort((a, b) => a - b));
+    expect(new Set(orders).size).toBe(orders.length);
+  });
+
   it('la evolución de peso devuelve serie temporal', async () => {
     const res = await request(app)
       .get('/api/progress/timeseries?metric=weight&period=all')

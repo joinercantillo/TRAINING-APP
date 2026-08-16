@@ -93,4 +93,61 @@ describe('Generador de rutinas', () => {
     const hasEquipment = workout.exercises.some((se) => se.exercise.equipment !== 'none');
     expect(hasEquipment).toBe(true);
   });
+
+  it('los ejercicios del seed incluyen zonas de estrés (push-ups carga la muñeca)', async () => {
+    const pushUps = await prisma.exercise.findUnique({ where: { slug: 'push-ups' } });
+    expect(pushUps?.stressZones).toContain('wrist');
+    expect(pushUps?.stressZones).toContain('shoulder');
+  });
+
+  it('excluye ejercicios que estresan la zona lesionada (muñeca)', async () => {
+    const workout = await generateWorkout(baseCtx({ goal: 'gain_muscle', level: 'intermediate', equipment: ['none', 'dumbbells', 'bands'] }), [
+      { id: 'x', userId: 'u', conditionKey: 'wrist_issues', details: null, createdAt: new Date() },
+    ]);
+    for (const se of workout.exercises) {
+      const zones = (se.exercise.stressZones ?? '').split(',').map((z) => z.trim());
+      expect(zones).not.toContain('wrist');
+    }
+  });
+
+  it('excluye ejercicios que estresan la zona lesionada (cadera)', async () => {
+    const workout = await generateWorkout(baseCtx({ goal: 'general', level: 'beginner', equipment: ['none', 'dumbbells'] }), [
+      { id: 'x', userId: 'u', conditionKey: 'hip_issues', details: null, createdAt: new Date() },
+    ]);
+    for (const se of workout.exercises) {
+      const zones = (se.exercise.stressZones ?? '').split(',').map((z) => z.trim());
+      expect(zones).not.toContain('hip');
+    }
+  });
+
+  it('usa el IMC del contexto para ajustar la rutina y lo menciona en las razones', async () => {
+    const workout = await generateWorkout(baseCtx({ bmi: 32, goal: 'lose_fat' }), []);
+    expect(workout.confidenceReasons.some((r) => r.includes('IMC'))).toBe(true);
+  });
+
+  it('el modo rápido genera menos ejercicios que el modo completo', async () => {
+    const full = await generateWorkout(baseCtx({ mode: 'full', goal: 'lose_fat', timeMinutes: 45 }), []);
+    const quick = await generateWorkout(baseCtx({ mode: 'quick', goal: 'lose_fat', timeMinutes: 45 }), []);
+    expect(quick.exercises.length).toBeLessThan(full.exercises.length);
+  });
+
+  it('el modo no-sé-qué-hacer prioriza patrones menos entrenados', async () => {
+    const ctx = baseCtx({
+      mode: 'no-idea',
+      goal: 'general',
+      recentPatternCounts: new Map([
+        ['push', 8],
+        ['pull', 8],
+        ['squat', 1],
+        ['hinge', 1],
+        ['core', 1],
+      ]),
+    });
+    const workout = await generateWorkout(ctx, []);
+    const patterns = new Set(workout.exercises.map((se) => se.exercise.pattern).filter(Boolean));
+    // Los patrones menos usados deben aparecer en la rutina
+    for (const p of ['squat', 'hinge', 'core']) {
+      expect(patterns.has(p)).toBe(true);
+    }
+  });
 });

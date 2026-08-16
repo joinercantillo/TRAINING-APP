@@ -91,6 +91,7 @@ export interface Exercise {
   pattern?: string;
   difficulty: number;
   contraindications?: string;
+  stressZones?: string;
   instructions: string;
   commonErrors?: string;
   defaultSets?: number;
@@ -134,6 +135,18 @@ export interface GenerateResponse {
     confidenceReasons: string[];
     warmupNote?: string;
   };
+}
+
+export interface UpdatePlanExercisesInput {
+  removedExerciseIds?: string[];
+  addedExercises?: {
+    exerciseId: string;
+    phase?: string;
+    sets?: number;
+    reps?: string;
+    restSeconds?: number;
+    notes?: string;
+  }[];
 }
 
 export interface WorkoutSet {

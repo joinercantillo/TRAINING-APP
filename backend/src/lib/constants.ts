@@ -281,6 +281,11 @@ export const HEALTH_CONDITIONS = [
   { value: 'back_issues', label: 'Problemas de espalda', contra: ['hinge', 'squat', 'carry'] },
   { value: 'knee_issues', label: 'Problemas de rodilla', contra: ['squat', 'lunge'] },
   { value: 'shoulder_issues', label: 'Problemas de hombro', contra: ['push', 'shoulder'] },
+  { value: 'hip_issues', label: 'Problemas de cadera', contra: ['squat', 'lunge', 'hinge', 'carry'] },
+  { value: 'elbow_issues', label: 'Problemas de codo', contra: ['push', 'pull'] },
+  { value: 'wrist_issues', label: 'Problemas de muñeca', contra: ['push', 'pull', 'carry', 'core'] },
+  { value: 'neck_issues', label: 'Problemas de cuello', contra: ['core'] },
+  { value: 'ankle_issues', label: 'Problemas de tobillo', contra: ['squat', 'lunge', 'cardio', 'balance'] },
   { value: 'cardiovascular', label: 'Problemas cardiovasculares', contra: ['cardio'] },
   { value: 'respiratory', label: 'Problemas respiratorios', contra: ['cardio'] },
   { value: 'recent_surgery', label: 'Cirugía reciente', contra: ['all'] },
@@ -291,6 +296,21 @@ export const HEALTH_CONDITIONS = [
   { value: 'diabetes', label: 'Diabetes', contra: [] },
   { value: 'other', label: 'Otras condiciones', contra: ['all'] },
 ] as const;
+
+// Zonas corporales afectadas por cada condición de salud
+export const CONDITION_ZONES: Record<string, string[]> = {
+  injury: ['all'],
+  pain_current: ['all'],
+  joint_issues: ['knee', 'hip', 'shoulder', 'elbow', 'wrist', 'ankle'],
+  back_issues: ['back'],
+  knee_issues: ['knee'],
+  shoulder_issues: ['shoulder'],
+  hip_issues: ['hip'],
+  elbow_issues: ['elbow'],
+  wrist_issues: ['wrist'],
+  neck_issues: ['neck'],
+  ankle_issues: ['ankle'],
+};
 
 export const HOME_EQUIPMENT = [
   { code: 'none', name: 'Sin equipamiento', category: 'home' },
@@ -331,6 +351,11 @@ export const CONDITION_WARNINGS: Record<string, string> = {
   back_issues: 'Tienes problemas de espalda declarados. Se excluirán ejercicios de carga axial y flexión intensa. Considera consultar a un profesional.',
   knee_issues: 'Tienes problemas de rodilla declarados. Se excluirán sentadillas profundas y zancadas. Consulta a un profesional antes de continuar.',
   shoulder_issues: 'Tienes problemas de hombro declarados. Se excluirán empujes por encima de la cabeza. Consulta a un profesional.',
+  hip_issues: 'Tienes problemas de cadera declarados. Se limitarán sentadillas, zancadas y bisagras profundas. Consulta a un profesional.',
+  elbow_issues: 'Tienes problemas de codo declarados. Se excluirán empujes y tracciones exigentes. Consulta a un profesional.',
+  wrist_issues: 'Tienes problemas de muñeca declarados. Se excluirán ejercicios con apoyo o carga en las manos. Consulta a un profesional.',
+  neck_issues: 'Tienes problemas de cuello declarados. Se evitarán abdominales que tensionen el cuello. Consulta a un profesional.',
+  ankle_issues: 'Tienes problemas de tobillo declarados. Se limitarán zancadas, saltos y ejercicios de equilibrio. Consulta a un profesional.',
   cardiovascular: 'Has declarado problemas cardiovasculares. No realices actividad intensa sin autorización médica.',
   respiratory: 'Has declarado problemas respiratorios. Evita esfuerzos máximos y consulta a tu médico.',
   recent_surgery: 'Has declarado una cirugía reciente. No inicies entrenamiento sin autorización médica expresa.',
