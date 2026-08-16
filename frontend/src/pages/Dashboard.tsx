@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Flame, Scale, Target, Dumbbell, CalendarCheck, BellRing, ArrowRight, TrendingUp, Trophy, Activity } from 'lucide-react';
+import { Flame, Scale, Target, Dumbbell, CalendarCheck, BellRing, ArrowRight, TrendingUp, Trophy, Activity, Ruler, Lightbulb } from 'lucide-react';
 import { LineChart, Line, ResponsiveContainer, XAxis, YAxis, Tooltip } from 'recharts';
 import { useAuth } from '../lib/auth';
 import { useDashboard, useWeightSeries } from '../lib/hooks';
@@ -53,6 +53,15 @@ export default function Dashboard() {
   const weightChange = data.weight.change;
   const changeColor = weightChange == null ? 'text-slate-500' : weightChange <= 0 ? 'text-brand-400' : 'text-rose-400';
 
+  const TIPS = [
+    'Hidrátate durante el día y descansa bien entre series.',
+    'Registra tu peso cada mañana para ver tu progreso real.',
+    'La constancia vale más que la intensidad: cumple tus días de entrenamiento.',
+    'Duerme 7-8 horas para una mejor recuperación.',
+    'No olvides calentar antes de cada rutina.',
+  ];
+  const tip = TIPS[new Date().getDate() % TIPS.length];
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -67,6 +76,14 @@ export default function Dashboard() {
         </Link>
       </div>
 
+      {/* Quick actions */}
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+        <QuickAction to="/workouts" icon={<Dumbbell className="h-4 w-4" />} label="Mis rutinas" highlight />
+        <QuickAction to="/weight" icon={<Scale className="h-4 w-4" />} label="Registrar peso" />
+        <QuickAction to="/measurements" icon={<Ruler className="h-4 w-4" />} label="Mis medidas" />
+        <QuickAction to="/evolution" icon={<TrendingUp className="h-4 w-4" />} label="Evolución" />
+      </div>
+
       {/* Stats grid */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <StatCard icon={<Scale className="h-4 w-4" />} label="Peso actual" value={data.weight.current ? fmtKg(data.weight.current) : '—'} sub={<span className={changeColor}>{weightChange == null ? 'Sin historial' : `${weightChange >= 0 ? '+' : ''}${weightChange} kg total`}</span>} />
@@ -75,103 +92,69 @@ export default function Dashboard() {
         <StatCard icon={<CalendarCheck className="h-4 w-4" />} label="Esta semana" value={`${data.workouts.thisWeek} de ${data.profile?.daysPerWeek ?? 3}`} sub={`${data.workouts.totalMinutes} min totales`} />
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-5">
-        {/* Left column */}
-        <div className="space-y-5 lg:col-span-3">
-          {/* Next workout */}
-          {data.nextWorkout ? (
-            <Card className="overflow-hidden">
-              <CardHeader title="Próxima rutina" subtitle={data.nextWorkout.objective} />
-              <div className="p-5 pt-4">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <p className="text-lg font-bold text-slate-50">{data.nextWorkout.name}</p>
-                    <div className="mt-2 flex flex-wrap gap-2">
-                      <Badge color="primary">{GOAL_LABELS[data.profile?.goal ?? ''] ?? data.nextWorkout.objective}</Badge>
-                      <Badge>{LEVEL_LABELS[data.nextWorkout.level] ?? data.nextWorkout.level}</Badge>
-                      <Badge color="info">{data.nextWorkout.durationMinutes} min</Badge>
-                      <Badge color="warning">{data.nextWorkout.exercises.length} ejercicios</Badge>
-                    </div>
-                  </div>
-                  <Link
-                    to={`/train/${data.nextWorkout.id}`}
-                    className="flex items-center gap-2 rounded-xl bg-brand-500 px-4 py-2.5 text-sm font-semibold text-slate-950 transition-all hover:bg-brand-400"
-                  >
-                    Empezar <ArrowRight className="h-4 w-4" />
-                  </Link>
-                </div>
-                <div className="mt-4 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
-                  {data.nextWorkout.exercises.slice(0, 6).map((e) => (
-                    <div key={e.id} className="flex items-center gap-2 text-sm text-slate-400">
-                      <span className="h-1.5 w-1.5 rounded-full bg-brand-500" />
-                      <span className="truncate">{e.exercise.name}</span>
-                      <span className="ml-auto text-xs text-slate-600">{e.sets}×{e.reps}</span>
-                    </div>
-                  ))}
+      {/* Next workout */}
+      {data.nextWorkout ? (
+        <Card className="overflow-hidden">
+          <CardHeader title="Próxima rutina" subtitle={data.nextWorkout.objective} />
+          <div className="p-5 pt-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="text-lg font-bold text-slate-50">{data.nextWorkout.name}</p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  <Badge color="primary">{GOAL_LABELS[data.profile?.goal ?? ''] ?? data.nextWorkout.objective}</Badge>
+                  <Badge>{LEVEL_LABELS[data.nextWorkout.level] ?? data.nextWorkout.level}</Badge>
+                  <Badge color="info">{data.nextWorkout.durationMinutes} min</Badge>
+                  <Badge color="warning">{data.nextWorkout.exercises.length} ejercicios</Badge>
                 </div>
               </div>
-            </Card>
-          ) : (
-            <Card>
-              <div className="p-5">
-                <EmptyState
-                  icon={<Dumbbell className="h-6 w-6" />}
-                  title="Aún no tienes rutina"
-                  subtitle="Genera una rutina personalizada adaptada a tu objetivo y disponibilidad."
-                  action={
-                    <Link to="/workouts" className="rounded-xl bg-brand-500 px-4 py-2 text-sm font-semibold text-slate-950">
-                      Generar mi rutina
-                    </Link>
-                  }
-                />
-              </div>
-            </Card>
-          )}
-
-          {/* Goals */}
-          <Card>
-            <CardHeader title="Tus objetivos" action={<Link to="/goals" className="text-xs font-medium text-brand-400">Ver todos</Link>} />
-            <div className="space-y-4 p-5 pt-4">
-              {data.goals.length === 0 && (
-                <p className="text-sm text-slate-500">Aún no tienes objetivos. Añade uno desde <Link to="/goals" className="text-brand-400">Objetivos</Link>.</p>
-              )}
-              {data.goals.slice(0, 3).map((g) => (
-                <div key={g.id}>
-                  <div className="mb-1.5 flex items-center justify-between text-sm">
-                    <span className="font-medium text-slate-200">{GOAL_LABELS[g.type] ?? g.type}</span>
-                    <span className="text-xs text-slate-500">{g.percent != null ? `${g.percent}%` : 'Sin datos'}</span>
-                  </div>
-                  <ProgressBar value={g.percent ?? 0} />
-                  {g.current != null && g.targetValue != null && (
-                    <p className="mt-1 text-xs text-slate-600">
-                      {fmtKg(g.current)} → {fmtKg(g.targetValue)}
-                    </p>
-                  )}
+              <Link
+                to={`/train/${data.nextWorkout.id}`}
+                className="flex items-center gap-2 rounded-xl bg-brand-500 px-4 py-2.5 text-sm font-semibold text-slate-950 transition-all hover:bg-brand-400"
+              >
+                Empezar <ArrowRight className="h-4 w-4" />
+              </Link>
+            </div>
+            <div className="mt-4 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+              {data.nextWorkout.exercises.slice(0, 6).map((e) => (
+                <div key={e.id} className="flex items-center gap-2 text-sm text-slate-400">
+                  <span className="h-1.5 w-1.5 rounded-full bg-brand-500" />
+                  <span className="truncate">{e.exercise.name}</span>
+                  <span className="ml-auto text-xs text-slate-600">{e.sets}×{e.reps}</span>
                 </div>
               ))}
             </div>
-          </Card>
+          </div>
+        </Card>
+      ) : (
+        <Card>
+          <div className="p-5">
+            <EmptyState
+              icon={<Dumbbell className="h-6 w-6" />}
+              title="Aún no tienes rutina"
+              subtitle="Genera una rutina personalizada adaptada a tu objetivo y disponibilidad."
+              action={
+                <Link to="/workouts" className="rounded-xl bg-brand-500 px-4 py-2 text-sm font-semibold text-slate-950">
+                  Generar mi rutina
+                </Link>
+              }
+            />
+          </div>
+        </Card>
+      )}
 
-          {/* Alerts */}
-          {data.alerts.length > 0 && (
-            <Card>
-              <CardHeader title="Avisos" subtitle={`${data.unreadAlerts} sin leer`} action={<Link to="/settings" className="text-xs font-medium text-brand-400">Gestionar</Link>} />
-              <div className="space-y-2 p-5 pt-4">
-                {data.alerts.slice(0, 4).map((a) => (
-                  <div key={a.id} className="flex items-start gap-3 rounded-xl border border-slate-800/80 bg-slate-950/40 px-3.5 py-3">
-                    <BellRing className="mt-0.5 h-4 w-4 shrink-0 text-brand-500" />
-                    <p className="text-sm text-slate-300">{a.message}</p>
-                  </div>
-                ))}
-              </div>
-            </Card>
-          )}
+      {/* Weight + body */}
+      <div className="grid gap-5 lg:grid-cols-5">
+        <div className="lg:col-span-3">
+          <Card>
+            <CardHeader title="Peso" subtitle="Últimos 30 días" action={<Link to="/weight" className="text-xs font-medium text-brand-400">Registrar</Link>} />
+            <div className="p-3 pt-2">
+              <WeightMini />
+            </div>
+          </Card>
         </div>
 
-        {/* Right column */}
-        <div className="space-y-5 lg:col-span-2">
-          {/* Avatar */}
-          <Card className="p-5">
+        <div className="lg:col-span-2">
+          <Card className="h-full p-5">
             <div className="mb-2 flex items-center justify-between">
               <h3 className="text-sm font-semibold text-slate-100">Tu silueta</h3>
               <Badge color="info">{LEVEL_LABELS[data.profile?.experienceLevel ?? ''] ?? 'Sin nivel'}</Badge>
@@ -197,15 +180,52 @@ export default function Dashboard() {
               Ver mi cuerpo →
             </Link>
           </Card>
-
-          {/* Weight mini chart */}
-          <Card>
-            <CardHeader title="Peso" subtitle="Últimos 30 días" action={<Link to="/weight" className="text-xs font-medium text-brand-400">Registrar</Link>} />
-            <div className="p-3 pt-2">
-              <WeightMini />
-            </div>
-          </Card>
         </div>
+      </div>
+
+      {/* Goals */}
+      <Card>
+        <CardHeader title="Tus objetivos" action={<Link to="/goals" className="text-xs font-medium text-brand-400">Ver todos</Link>} />
+        <div className="space-y-4 p-5 pt-4">
+          {data.goals.length === 0 && (
+            <p className="text-sm text-slate-500">Aún no tienes objetivos. Añade uno desde <Link to="/goals" className="text-brand-400">Objetivos</Link>.</p>
+          )}
+          {data.goals.slice(0, 3).map((g) => (
+            <div key={g.id}>
+              <div className="mb-1.5 flex items-center justify-between text-sm">
+                <span className="font-medium text-slate-200">{GOAL_LABELS[g.type] ?? g.type}</span>
+                <span className="text-xs text-slate-500">{g.percent != null ? `${g.percent}%` : 'Sin datos'}</span>
+              </div>
+              <ProgressBar value={g.percent ?? 0} />
+              {g.current != null && g.targetValue != null && (
+                <p className="mt-1 text-xs text-slate-600">
+                  {fmtKg(g.current)} → {fmtKg(g.targetValue)}
+                </p>
+              )}
+            </div>
+          ))}
+        </div>
+      </Card>
+
+      {/* Alerts */}
+      {data.alerts.length > 0 && (
+        <Card>
+          <CardHeader title="Avisos" subtitle={`${data.unreadAlerts} sin leer`} action={<Link to="/settings" className="text-xs font-medium text-brand-400">Gestionar</Link>} />
+          <div className="space-y-2 p-5 pt-4">
+            {data.alerts.slice(0, 4).map((a) => (
+              <div key={a.id} className="flex items-start gap-3 rounded-xl border border-slate-800/80 bg-slate-950/40 px-3.5 py-3">
+                <BellRing className="mt-0.5 h-4 w-4 shrink-0 text-brand-500" />
+                <p className="text-sm text-slate-300">{a.message}</p>
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
+
+      {/* Daily tip */}
+      <div className="flex items-start gap-3 rounded-2xl border border-brand-500/20 bg-brand-500/5 px-4 py-3">
+        <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-brand-400" />
+        <p className="text-sm text-slate-400">{tip}</p>
       </div>
     </div>
   );
@@ -216,6 +236,21 @@ function bmiCategory(bmi: number): string {
   if (bmi < 25) return 'normal';
   if (bmi < 30) return 'overweight';
   return 'obese';
+}
+
+function QuickAction({ to, icon, label, highlight }: { to: string; icon: React.ReactNode; label: string; highlight?: boolean }) {
+  return (
+    <Link
+      to={to}
+      className={clsx(
+        'flex items-center gap-2 rounded-xl border px-3 py-3 text-sm font-medium transition-all active:scale-[0.98]',
+        highlight ? 'border-brand-500/60 bg-brand-500/10 text-brand-300' : 'border-slate-800 bg-slate-950/40 text-slate-300 hover:border-slate-600'
+      )}
+    >
+      {icon}
+      <span className="truncate">{label}</span>
+    </Link>
+  );
 }
 
 function StatCard({ icon, label, value, sub }: { icon: React.ReactNode; label: string; value: string; sub: React.ReactNode }) {

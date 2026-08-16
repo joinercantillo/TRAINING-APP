@@ -6,6 +6,7 @@ import { useAuth } from '../lib/auth';
 import { useFullProfile } from '../lib/hooks';
 import { Avatar, TONE_PALETTES, toBodyData } from '../components/Avatar';
 import { Badge, Button, Card, CardHeader, Input, PageTitle, Select, Spinner, clsx } from '../components/ui';
+import { BirthDateInput } from '../components/BirthDateInput';
 import { GOALS, LEVEL_LABELS, SEX_LABELS, fmtKg, round } from '../lib/format';
 
 export default function Profile() {
@@ -123,7 +124,7 @@ export default function Profile() {
         <Card className="lg:col-span-3">
           <CardHeader title="Datos de entrenamiento" />
           <div className="grid gap-4 p-5 pt-4 sm:grid-cols-2">
-            <Input label="Fecha de nacimiento" type="date" value={form.birthDate} onChange={set('birthDate')} />
+            <BirthDateInput value={form.birthDate} onChange={(iso) => setForm((f) => ({ ...f, birthDate: iso }))} />
             <Select label="Sexo" value={form.sex} onChange={set('sex')}>
               {Object.entries(SEX_LABELS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
             </Select>

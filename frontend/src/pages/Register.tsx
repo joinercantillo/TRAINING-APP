@@ -38,7 +38,7 @@ export default function Register() {
           <span className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-500 text-slate-950 shadow-2xl shadow-brand-500/30">
             <Dumbbell className="h-7 w-7" />
           </span>
-          <h1 className="text-3xl font-black tracking-tight text-white">
+          <h1 className="text-3xl font-black tracking-tight text-slate-50">
             FITBODY <span className="text-brand-400">AI</span>
           </h1>
           <p className="mt-2 text-sm text-slate-400">Crea tu cuenta y empieza en 2 minutos.</p>

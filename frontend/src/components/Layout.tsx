@@ -19,6 +19,7 @@ import {
 import { useAuth } from '../lib/auth';
 import { clsx } from './ui';
 import { Avatar } from './Avatar';
+import { ReminderToast } from './ReminderToast';
 
 const nav = [
   { to: '/dashboard', label: 'Inicio', icon: LayoutDashboard },
@@ -139,6 +140,8 @@ export function Layout() {
           <Outlet />
         </div>
       </main>
+
+      <ReminderToast />
     </div>
   );
 }

@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { api, ApiError } from '../lib/api';
 import { Button, Card, Input, Select, clsx } from '../components/ui';
+import { BirthDateInput } from '../components/BirthDateInput';
 import { GOALS, HEALTH_CONDITIONS, HEALTH_CONDITION_LABELS, HOME_EQUIPMENT, GYM_EQUIPMENT, LEVEL_LABELS, SEX_LABELS } from '../lib/format';
 
 const steps = [
@@ -60,6 +61,7 @@ export default function Onboarding() {
   const [place, setPlace] = useState<'home' | 'gym'>('home');
   const [warnings, setWarnings] = useState<{ condition: string; warning: string }[]>([]);
   const [submitting, setSubmitting] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const set = (k: keyof OnboardData, v: unknown) => setData((d) => ({ ...d, [k]: v }));
@@ -82,6 +84,7 @@ export default function Onboarding() {
         body: data,
       });
       setWarnings(res.warnings ?? []);
+      setSubmitted(true);
       if ((res.warnings ?? []).length > 0) {
         setStep(steps.length - 1);
         setSubmitting(false);
@@ -127,7 +130,7 @@ export default function Onboarding() {
             >
               {Step === 'basic' && (
                 <>
-                  <Input label="Fecha de nacimiento" type="date" required value={data.birthDate} onChange={(e) => set('birthDate', e.target.value)} />
+                  <BirthDateInput value={data.birthDate} onChange={(iso) => set('birthDate', iso)} />
                   <Select label="Sexo biológico" value={data.sex} onChange={(e) => set('sex', e.target.value)}>
                     {Object.entries(SEX_LABELS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                   </Select>
@@ -263,10 +266,12 @@ export default function Onboarding() {
                 <div className="py-4 text-center">
                   <p className="text-5xl">🎉</p>
                   <h2 className="mt-4 text-xl font-bold text-slate-100">
-                    {warnings.length > 0 ? 'Tu perfil está listo' : '¡Tu perfil está listo!'}
+                    {submitted ? (warnings.length > 0 ? 'Tu perfil está listo' : '¡Tu perfil está listo!') : 'Confirma tus datos'}
                   </h2>
                   <p className="mt-2 text-sm text-slate-400">
-                    {warnings.length > 0
+                    {!submitted
+                      ? 'Revisa que todo esté bien y pulsa Finalizar para guardar tu perfil.'
+                      : warnings.length > 0
                       ? 'Revisa las advertencias de salud antes de empezar.'
                       : 'Ahora podremos generar rutinas adaptadas a ti en segundos.'}
                   </p>
@@ -280,15 +285,9 @@ export default function Onboarding() {
                     </div>
                   )}
                   <div className="mt-6 flex justify-center gap-3">
-                    {warnings.length === 0 ? (
-                      <Button size="lg" onClick={() => navigate('/dashboard')}>
-                        Ir al inicio <ChevronRight className="h-4 w-4" />
-                      </Button>
-                    ) : (
-                      <Button size="lg" onClick={() => navigate('/dashboard')}>
-                        Entendido, continuar
-                      </Button>
-                    )}
+                    <Button size="lg" onClick={submitted ? () => navigate('/dashboard') : submit} loading={submitting}>
+                      {submitted ? 'Entendido, continuar' : 'Finalizar'} <ChevronRight className="h-4 w-4" />
+                    </Button>
                   </div>
                 </div>
               )}
@@ -303,15 +302,9 @@ export default function Onboarding() {
             <Button variant="ghost" onClick={back} disabled={step === 0}>
               <ChevronLeft className="h-4 w-4" /> Atrás
             </Button>
-            {step < steps.length - 1 ? (
-              <Button onClick={next} disabled={!canNext()}>
-                Continuar <ChevronRight className="h-4 w-4" />
-              </Button>
-            ) : (
-              <Button onClick={submit} loading={submitting} disabled={!data.birthDate}>
-                {submitting ? 'Guardando…' : 'Finalizar'}
-              </Button>
-            )}
+            <Button onClick={next} disabled={!canNext()}>
+              Continuar <ChevronRight className="h-4 w-4" />
+            </Button>
           </div>
         )}
       </div>

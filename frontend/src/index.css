@@ -6,6 +6,49 @@
   color-scheme: dark;
 }
 
+/* ============ Modo claro (clase .light en <html>) ============ */
+.light {
+  color-scheme: light;
+}
+.light body {
+  @apply bg-slate-100 text-slate-900;
+}
+.light .text-white { color: #0f172a; }
+.light .text-slate-50,
+.light .text-slate-100 { color: #0f172a; }
+.light .text-slate-200 { color: #1e293b; }
+.light .text-slate-300 { color: #334155; }
+.light .text-slate-400 { color: #475569; }
+.light .text-brand-300,
+.light .text-brand-400 { color: #059669; }
+.light .bg-slate-950 { background-color: #ffffff; }
+.light .bg-slate-950\/90 { background-color: rgb(255 255 255 / 0.9); }
+.light .bg-slate-950\/80 { background-color: rgb(255 255 255 / 0.8); }
+.light .bg-slate-950\/70 { background-color: rgb(255 255 255 / 0.7); }
+.light .bg-slate-950\/60 { background-color: rgb(255 255 255 / 0.6); }
+.light .bg-slate-950\/50 { background-color: rgb(255 255 255 / 0.5); }
+.light .bg-slate-950\/40 { background-color: rgb(255 255 255 / 0.4); }
+.light .bg-slate-950\/30 { background-color: rgb(255 255 255 / 0.3); }
+.light .bg-slate-900 { background-color: #f8fafc; }
+.light .bg-slate-900\/80 { background-color: rgb(248 250 252 / 0.8); }
+.light .bg-slate-900\/70 { background-color: rgb(248 250 252 / 0.7); }
+.light .bg-slate-900\/60 { background-color: rgb(248 250 252 / 0.6); }
+.light .bg-slate-800 { background-color: #e2e8f0; }
+.light .bg-slate-800\/70 { background-color: rgb(226 232 240 / 0.7); }
+.light .bg-slate-800\/60 { background-color: rgb(226 232 240 / 0.6); }
+.light .bg-slate-800\/50 { background-color: rgb(226 232 240 / 0.5); }
+.light .bg-slate-700 { background-color: #cbd5e1; }
+.light .bg-slate-600 { background-color: #94a3b8; }
+.light .border-slate-800 { border-color: #e2e8f0; }
+.light .border-slate-800\/80 { border-color: rgb(226 232 240 / 0.8); }
+.light .border-slate-800\/50 { border-color: rgb(226 232 240 / 0.5); }
+.light .border-slate-700 { border-color: #cbd5e1; }
+.light .border-slate-600 { border-color: #94a3b8; }
+.light .ring-slate-800 { --tw-ring-color: #e2e8f0; }
+.light .ring-slate-700 { --tw-ring-color: #cbd5e1; }
+.light ::-webkit-scrollbar-thumb { @apply bg-slate-300; }
+.light ::-webkit-scrollbar-thumb:hover { @apply bg-slate-400; }
+
 html,
 body,
 #root {
