@@ -20,27 +20,6 @@ export const planIdSchema = z.object({
   params: z.object({ id: z.string().min(1) }),
 });
 
-// Personalizar los ejercicios de una rutina: quitar y/o añadir
-export const updatePlanExercisesSchema = z.object({
-  params: z.object({ id: z.string().min(1) }),
-  body: z.object({
-    removedExerciseIds: z.array(z.string().min(1)).max(60).optional(),
-    addedExercises: z
-      .array(
-        z.object({
-          exerciseId: z.string().min(1),
-          phase: z.enum(['warmup', 'main', 'accessory', 'core', 'cooldown']).default('main'),
-          sets: z.number().int().min(1).max(10).optional(),
-          reps: z.string().min(1).max(20).optional(),
-          restSeconds: z.number().int().min(0).max(600).optional(),
-          notes: z.string().max(500).optional(),
-        }),
-      )
-      .max(30)
-      .optional(),
-  }),
-});
-
 export const startSessionSchema = z.object({
   body: z.object({
     workoutPlanId: z.string().min(1),

@@ -19,7 +19,7 @@ export const workoutsService = {
     const profile = await prisma.profile.findUnique({ where: { userId } });
     if (!profile) throw ApiError.badRequest('Completa tu perfil antes de generar una rutina');
 
-    const [userEquip, conditions, recentSessions, today, rawMeasurements] = await Promise.all([
+    const [userEquip, conditions, recentSessions, today] = await Promise.all([
       prisma.userEquipment.findMany({ where: { userId }, include: { equipment: true } }),
       prisma.healthCondition.findMany({ where: { userId } }),
       prisma.workoutSession.findMany({
@@ -33,11 +33,6 @@ export const workoutsService = {
       prisma.dailyState.findFirst({
         where: { userId, date: { gte: startOfToday() } },
         orderBy: { date: 'desc' },
-      }),
-      prisma.bodyMeasurement.findMany({
-        where: { userId },
-        orderBy: { recordedAt: 'desc' },
-        select: { measureKey: true, value: true },
       }),
     ]);
 
@@ -55,37 +50,16 @@ export const workoutsService = {
 
     // MODO no-idea: priorizar patrones menos entrenados
     let goal: Goal = (req.goal ?? profile.goal ?? 'general') as Goal;
-    let recentPatternCounts: Map<string, number> | undefined;
     if (req.mode === 'no-idea') {
       goal = 'general';
-      recentPatternCounts = await countPatternsLastDays(userId, 7);
+      const patternCounts = await countPatternsLastDays(userId, 7);
+      // Se conserva el ajuste del generador (favorece lo menos trabajado vía novelty).
     }
 
     const timeMinutes = Math.min(
       Math.max(req.timeMinutes ?? profile.minutesPerSession ?? 45, 10),
       Math.max(...TIME_OPTIONS),
     );
-
-    // Medidas corporales más recientes por clave
-    const measurements: Record<string, number> = {};
-    for (const m of rawMeasurements) {
-      if (measurements[m.measureKey] == null) measurements[m.measureKey] = m.value;
-    }
-
-    // IMC a partir del peso más reciente y la altura del perfil
-    let bmi: number | null = null;
-    const latestWeight = measurements.weight ?? profile.weightKg;
-    if (latestWeight && profile.heightCm) {
-      const heightM = profile.heightCm / 100;
-      bmi = latestWeight / (heightM * heightM);
-    }
-
-    // Asimetría medida (diferencias > umbral) entre lado derecho e izquierdo
-    const asymmetry = { arms: false, legs: false };
-    const armDiff = Math.abs((measurements.armRight ?? 0) - (measurements.armLeft ?? 0));
-    const thighDiff = Math.abs((measurements.thighRight ?? 0) - (measurements.thighLeft ?? 0));
-    if (armDiff > 1.5) asymmetry.arms = true;
-    if (thighDiff > 2) asymmetry.legs = true;
 
     return {
       ctx: {
@@ -101,13 +75,9 @@ export const workoutsService = {
         mode: req.mode ?? 'full',
         conditions: conditionKeys,
         recentExerciseCounts,
-        recentPatternCounts,
         fatigue: today?.fatigue ?? null,
         energy: today?.energy ?? null,
         painToday: today?.pain ?? null,
-        bmi: bmi != null ? Math.round(bmi * 10) / 10 : null,
-        measurements,
-        asymmetry: asymmetry.arms || asymmetry.legs ? asymmetry : undefined,
       } as never,
       profile,
     };
@@ -179,76 +149,6 @@ export const workoutsService = {
     if (!plan) throw ApiError.notFound('Rutina no encontrada');
     await prisma.workoutPlan.delete({ where: { id } });
     return { success: true };
-  },
-
-  async updatePlanExercises(
-    userId: string,
-    id: string,
-    input: {
-      removedExerciseIds?: string[];
-      addedExercises?: {
-        exerciseId: string;
-        phase: string;
-        sets?: number;
-        reps?: string;
-        restSeconds?: number;
-        notes?: string;
-      }[];
-    },
-  ) {
-    const plan = await prisma.workoutPlan.findFirst({
-      where: { id, userId },
-      include: { exercises: { orderBy: { order: 'asc' } } },
-    });
-    if (!plan) throw ApiError.notFound('Rutina no encontrada');
-
-    const { removedExerciseIds = [], addedExercises = [] } = input;
-    const removed = new Set(removedExerciseIds);
-    if (removed.size > 0) {
-      await prisma.workoutPlanExercise.deleteMany({
-        where: { id: { in: [...removed] }, workoutPlanId: id },
-      });
-    }
-
-    if (addedExercises.length > 0) {
-      const exerciseIds = [...new Set(addedExercises.map((a) => a.exerciseId))];
-      const exercises = await prisma.exercise.findMany({ where: { id: { in: exerciseIds }, isActive: true } });
-      const byId = new Map(exercises.map((e) => [e.id, e]));
-      for (const a of addedExercises) {
-        const ex = byId.get(a.exerciseId);
-        if (!ex) throw ApiError.badRequest('Uno de los ejercicios añadidos no existe');
-      }
-      const remaining = await prisma.workoutPlanExercise.count({ where: { workoutPlanId: id } });
-      for (let i = 0; i < addedExercises.length; i++) {
-        const a = addedExercises[i];
-        const ex = byId.get(a.exerciseId)!;
-        await prisma.workoutPlanExercise.create({
-          data: {
-            workoutPlanId: id,
-            exerciseId: a.exerciseId,
-            order: remaining + i + 1,
-            phase: a.phase,
-            sets: a.sets ?? ex.defaultSets ?? 3,
-            reps: a.reps ?? `${ex.defaultReps ?? 10}${ex.defaultDurationSec ? 's' : ''}`,
-            restSeconds: a.restSeconds ?? ex.defaultRestSec ?? 60,
-            notes: a.notes ?? null,
-          },
-        });
-      }
-    }
-
-    // Renumerar el orden de forma contigua
-    const after = await prisma.workoutPlanExercise.findMany({ where: { workoutPlanId: id }, orderBy: { order: 'asc' } });
-    for (let i = 0; i < after.length; i++) {
-      if (after[i].order !== i + 1) {
-        await prisma.workoutPlanExercise.update({ where: { id: after[i].id }, data: { order: i + 1 } });
-      }
-    }
-
-    return prisma.workoutPlan.findFirst({
-      where: { id, userId },
-      include: { exercises: { include: { exercise: true }, orderBy: { order: 'asc' } } },
-    });
   },
 };
 

@@ -3,7 +3,7 @@ import { authenticate, requireUser } from '../../middleware/auth';
 import { validate } from '../../middleware/validate';
 import { asyncHandler, ok } from '../../utils/asyncHandler';
 import { workoutsService, sessionsService } from './workouts.service';
-import { completeSessionSchema, generateSchema, planIdSchema, startSessionSchema, updatePlanExercisesSchema } from './workouts.schema';
+import { completeSessionSchema, generateSchema, planIdSchema, startSessionSchema } from './workouts.schema';
 
 const router = Router();
 router.use(authenticate);
@@ -54,16 +54,6 @@ router.put(
   asyncHandler(async (req, res) => {
     const me = requireUser(req);
     ok(res, await workoutsService.setCurrent(me.id, req.params.id));
-  }),
-);
-
-// Personalizar ejercicios de la rutina (quitar / añadir)
-router.patch(
-  '/:id',
-  validate(updatePlanExercisesSchema),
-  asyncHandler(async (req, res) => {
-    const me = requireUser(req);
-    ok(res, await workoutsService.updatePlanExercises(me.id, req.params.id, req.body));
   }),
 );
 

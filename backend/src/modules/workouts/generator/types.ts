@@ -28,13 +28,9 @@ export interface GenerationContext {
   mode: 'full' | 'quick' | 'no-idea';
   conditions?: string[];
   recentExerciseCounts: Map<string, number>;
-  recentPatternCounts?: Map<string, number>;
   fatigue?: number | null;
   energy?: number | null;
   painToday?: number | null;
-  bmi?: number | null;
-  measurements?: Record<string, number>;
-  asymmetry?: { arms: boolean; legs: boolean };
 }
 
 export interface SafetyRules {
@@ -43,7 +39,6 @@ export interface SafetyRules {
   maxDifficulty: number;
   excludeImpact: boolean;
   excludeEquipment: Set<string>;
-  excludedZones: Set<string>;
   reasons: string[];
 }
 

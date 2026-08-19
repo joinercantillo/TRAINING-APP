@@ -75,24 +75,19 @@ export const GOALS: { value: string; label: string }[] = [
 export const GOAL_LABELS: Record<string, string> = Object.fromEntries(GOALS.map((g) => [g.value, g.label]));
 
 export const HEALTH_CONDITIONS: { value: string; label: string }[] = [
-  { value: 'injury', label: 'Lesi��n actual' },
+  { value: 'injury', label: 'Lesión actual' },
   { value: 'pain_current', label: 'Dolor actual' },
   { value: 'joint_issues', label: 'Problemas articulares' },
   { value: 'back_issues', label: 'Problemas de espalda' },
   { value: 'knee_issues', label: 'Problemas de rodilla' },
   { value: 'shoulder_issues', label: 'Problemas de hombro' },
-  { value: 'hip_issues', label: 'Problemas de cadera' },
-  { value: 'elbow_issues', label: 'Problemas de codo' },
-  { value: 'wrist_issues', label: 'Problemas de mu��eca' },
-  { value: 'neck_issues', label: 'Problemas de cuello' },
-  { value: 'ankle_issues', label: 'Problemas de tobillo' },
   { value: 'cardiovascular', label: 'Problemas cardiovasculares' },
   { value: 'respiratory', label: 'Problemas respiratorios' },
-  { value: 'recent_surgery', label: 'Cirug��a reciente' },
+  { value: 'recent_surgery', label: 'Cirugía reciente' },
   { value: 'pregnancy', label: 'Embarazo' },
   { value: 'postpartum', label: 'Posparto' },
   { value: 'osteoporosis', label: 'Osteoporosis' },
-  { value: 'hypertension', label: 'Hipertensi��n' },
+  { value: 'hypertension', label: 'Hipertensión' },
   { value: 'diabetes', label: 'Diabetes' },
   { value: 'other', label: 'Otras condiciones' },
 ];
