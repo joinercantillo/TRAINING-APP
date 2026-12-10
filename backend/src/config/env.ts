@@ -1,6 +1,10 @@
 import dotenv from 'dotenv';
+import path from 'node:path';
 
 dotenv.config();
+// Los comandos de npm workspaces se ejecutan desde backend/, mientras que
+// esta instalación mantiene su .env en la raíz del repositorio.
+dotenv.config({ path: path.resolve(__dirname, '../../../.env') });
 
 const required = ['JWT_ACCESS_SECRET', 'JWT_REFRESH_SECRET'];
 

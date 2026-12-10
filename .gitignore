@@ -8,6 +8,9 @@ build/
 coverage/
 *.sqlite
 *.sqlite-journal
+*.db
+*.db-journal
+*.tsbuildinfo
 .tmp/
 uploads/photos/
 
