@@ -1,6 +1,6 @@
-# FITBODY AI
+# EVOLVIA
 
-Plataforma de entrenamiento físico personalizado: perfil corporal, seguimiento de peso y medidas, generación automática de rutinas con un motor propio, y reproductor de entrenamiento guiado.
+EVOLVIA es una plataforma de entrenamiento físico personalizado: perfil corporal, seguimiento de peso y medidas, generación automática de rutinas con un motor propio, y reproductor de entrenamiento guiado.
 
 Monorepo con npm workspaces:
 
